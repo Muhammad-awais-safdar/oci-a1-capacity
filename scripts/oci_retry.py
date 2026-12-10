@@ -33,6 +33,10 @@ def run_oci(*args):
             "OCI CLI command failed:\n" + result.stderr.strip()
         )
 
+    # OCI CLI may print no stdout for a successful empty list response.
+    if not result.stdout.strip() and "list" in args:
+        return {"data": []}
+
     try:
         return json.loads(result.stdout)
     except json.JSONDecodeError as error:
