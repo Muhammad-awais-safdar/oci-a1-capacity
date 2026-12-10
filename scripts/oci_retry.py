@@ -35,8 +35,14 @@ def run_oci(*args):
 
     try:
         return json.loads(result.stdout)
-    except json.JSONDecodeError:
-        raise RuntimeError("OCI CLI returned invalid JSON.")
+    except json.JSONDecodeError as error:
+        print("OCI command:", " ".join(args))
+        print("Exit code:", result.returncode)
+        print("STDOUT preview:", repr(result.stdout[:1200]))
+        print("STDERR preview:", repr(result.stderr[:1200]))
+        raise RuntimeError(
+            f"OCI CLI returned invalid JSON: {error}"
+        )
 
 
 def flatten(value):
