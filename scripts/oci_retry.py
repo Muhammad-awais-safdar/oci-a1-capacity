@@ -12,7 +12,7 @@ COMPARTMENT_ID = "ocid1.tenancy.oc1..aaaaaaaakpksmwdnmsjpdvbp6juxf73vb7bjfkzqjse
 VM_NAME = "awais-ubuntu"
 MAX_APPLY_ATTEMPTS = 24
 
-ENABLE_APPLY = os.getenv("OCI_ENABLE_APPLY", "false").lower() == "true"
+ENABLE_APPLY = os.getenv("OCI_ENABLE_APPLY", "true").lower() == "true"
 
 
 def stop(message):
@@ -148,7 +148,8 @@ def create_apply(plan_job):
     result = run_oci(
         "resource-manager", "job", "create-apply-job",
         "--stack-id", STACK_ID,
-        "--execution-plan-strategy", plan_id
+        "--execution-plan-strategy", "FROM_PLAN_ID",
+        "--execution-plan-id", plan_id
     )
 
     apply_id = result.get("data", {}).get("id")

@@ -2,8 +2,8 @@ name: OCI A1 Capacity Retry
 
 on:
   schedule:
-    # Every two hours, away from the start of the hour.
-    - cron: "23 */2 * * *"
+    # Retry capacity checks every five minutes.
+    - cron: "*/5 * * * *"
 
   workflow_dispatch:
 
@@ -26,7 +26,7 @@ jobs:
       OCI_TENANCY_OCID: ${{ secrets.OCI_TENANCY_OCID }}
       OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
       OCI_KEY_PASSPHRASE: ${{ secrets.OCI_KEY_PASSPHRASE }}
-      OCI_ENABLE_APPLY: ${{ vars.OCI_ENABLE_APPLY || 'false' }}
+      OCI_ENABLE_APPLY: ${{ vars.OCI_ENABLE_APPLY || 'true' }}
 
     steps:
       - name: Checkout repository
