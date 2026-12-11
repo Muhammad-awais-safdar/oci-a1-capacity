@@ -10,9 +10,9 @@ from datetime import datetime, timezone, timedelta
 STACK_ID = "ocid1.ormstack.oc1.ap-mumbai-1.amaaaaaa2fnipmya5yxutzqdto7mglcrha7alrbrjo6cfkvpnw6ae7sr52qa"
 COMPARTMENT_ID = "ocid1.tenancy.oc1..aaaaaaaakpksmwdnmsjpdvbp6juxf73vb7bjfkzqjse5chfcm7g2ao5gjika"
 VM_NAME = "awais-ubuntu"
-MAX_APPLY_ATTEMPTS = 24
+MAX_APPLY_ATTEMPTS = 0  # 0 means unlimited retries for recognised capacity failures.
 
-ENABLE_APPLY = os.getenv("OCI_ENABLE_APPLY", "true").lower() == "true"
+ENABLE_APPLY = os.getenv("OCI_ENABLE_APPLY", "false").lower() == "true"
 
 
 def stop(message):
@@ -148,17 +148,17 @@ def create_apply(plan_job):
     result = run_oci(
         "resource-manager", "job", "create-apply-job",
         "--stack-id", STACK_ID,
-        "--execution-plan-strategy", "FROM_PLAN_ID",
-        "--execution-plan-id", plan_id
+        "--execution-plan-strategy", plan_id
     )
 
     apply_id = result.get("data", {}).get("id")
     if not apply_id:
-        raise RuntimeError("Apply job was submitted but its ID was not returned.")
+        raise RuntimeError(
+            "Apply job was submitted but its ID was not returned."
+        )
 
     print(f"Apply job submitted: {apply_id}")
-    print("The next scheduled run will check its result.")
-
+    
 
 def main():
     print("========== OCI A1 CAPACITY RETRY ==========")
@@ -174,6 +174,7 @@ def main():
     matching_instances = [
         item for item in instances
         if item.get("display-name") == VM_NAME
+        and item.get("lifecycle-state", "").upper() != "TERMINATED"
     ]
 
     if matching_instances:
@@ -182,7 +183,7 @@ def main():
     # 2. Read Resource Manager jobs.
     jobs = get_jobs()
 
-    active_states = {"ACCEPTED", "IN_PROGRESS", "CANCELING"}
+    active_states = {"ACCEPTED", "IN_PROGRESS", "CANCELING", "CANCEL_PENDING"}
     active_jobs = [
         job for job in jobs
         if job.get("lifecycle-state", "").upper() in active_states
@@ -226,7 +227,7 @@ def main():
 
             print("Confirmed A1 capacity failure.")
 
-            if len(applies) >= MAX_APPLY_ATTEMPTS:
+            if MAX_APPLY_ATTEMPTS and len(applies) >= MAX_APPLY_ATTEMPTS:
                 stop(f"Reached the maximum of {MAX_APPLY_ATTEMPTS} Apply attempts.")
 
         elif state != "FAILED":
@@ -269,7 +270,7 @@ def main():
         stop("Plan is valid, but Apply is disabled. No VM will be created.")
 
     # 6. Apply only the validated plan.
-    if len(applies) >= MAX_APPLY_ATTEMPTS:
+    if MAX_APPLY_ATTEMPTS and len(applies) >= MAX_APPLY_ATTEMPTS:
         stop(f"Reached the maximum of {MAX_APPLY_ATTEMPTS} Apply attempts.")
 
     create_apply(latest_plan)
