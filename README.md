@@ -156,11 +156,6 @@ Created and maintained by **Muhammad Awais Safdar**, a backend developer and sof
 
 **Portfolio:** https://awaissafdar.vercel.app
 **GitHub:** https://github.com/Muhammad-awais-safdar
-Run python scripts/oracle_sniper.py
-  
-[20:05:16] ERROR: HTTP 401 NotAuthenticated: The required information to complete authentication was not provided or was incorrect. (check OCI_USER_OCID / OCI_TENANCY_OCID / OCI_FINGERPRINT / OCI_PRIVATE_KEY and policies)
-Error: Process completed with exit code 1.
-0s
 ---
 
 ## Disclaimer
