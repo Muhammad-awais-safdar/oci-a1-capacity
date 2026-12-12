@@ -136,23 +136,21 @@ minutes run out quickly.
 
 ## Running locally or on a Linux server
 ```bash
-pip install -r requirements.txt
+pip install -r scripts/requirements.txt
 export OCI_USER_OCID=... OCI_TENANCY_OCID=... OCI_FINGERPRINT=...
 export OCI_PRIVATE_KEY="$(cat ~/.oci/oci_api_key.pem)"
 export SSH_PUBLIC_KEY="$(cat oci_ssh.pub)"
 # A large RUN_MINUTES makes the script loop until it gets an instance
-RUN_MINUTES=100000 python oracle_sniper.py
+RUN_MINUTES=100000 python scripts/oracle_sniper.py
 ```
 ---
 
 ## About the Creator
 
-Built and maintained by **[GhostDevExplains](https://www.youtube.com/@ghostdevexplains)**.
+Created and maintained by **Muhammad Awais Safdar**, a backend developer and software engineer focused on Java/Spring Boot, Laravel, distributed systems, and reliable backend services.
 
-Subscribe for more tutorials on cloud computing, AI development tools, automation, and developer resources.
-
-**YouTube:** https://www.youtube.com/@ghostdevexplains
-**Website:** https://www.ghostdevexplains.com
+**Portfolio:** https://awaissafdar.vercel.app
+**GitHub:** https://github.com/Muhammad-awais-safdar
 ---
 
 ## Disclaimer

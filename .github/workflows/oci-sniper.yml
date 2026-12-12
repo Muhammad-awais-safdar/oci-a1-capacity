@@ -32,8 +32,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: scripts/requirements.txt
 
-      - run: pip install -r requirements.txt
+      - run: pip install -r scripts/requirements.txt
 
       - name: Try to launch instance
         id: snipe
@@ -60,7 +61,7 @@ jobs:
           DISPLAY_NAME: ${{ vars.DISPLAY_NAME }}
           RUN_MINUTES: ${{ vars.RUN_MINUTES }}
           RETRY_INTERVAL_SECONDS: ${{ vars.RETRY_INTERVAL_SECONDS }}
-        run: python oracle_sniper.py
+        run: python scripts/oracle_sniper.py
 
       - name: Disable this workflow (instance obtained)
         if: steps.snipe.outputs.done == 'true'
