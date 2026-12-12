@@ -17,11 +17,13 @@ import re
 import smtplib
 import sys
 import time
+from datetime import datetime, timezone
 from email.message import EmailMessage
 
 import oci
 
 IN_GITHUB = os.environ.get("GITHUB_ACTIONS") == "true"
+RETRY_LOG_PATH = "retry-log.txt"
 
 # --------------------------------------------------------------------------- #
 # Redaction - nothing identifying may reach the (public) log
@@ -53,6 +55,22 @@ def mask(value):
 
 def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {redact(msg)}", flush=True)
+
+
+def initialize_retry_log():
+    with open(RETRY_LOG_PATH, "w", encoding="utf-8") as retry_log:
+        retry_log.write(
+            "OCI launch retry log (duration is the launch API request duration)\n"
+        )
+
+
+def record_retry(cycle, size, started_at, started_monotonic, outcome):
+    duration = time.monotonic() - started_monotonic
+    with open(RETRY_LOG_PATH, "a", encoding="utf-8") as retry_log:
+        retry_log.write(
+            f"cycle={cycle} | started_at_utc={started_at.isoformat(timespec='milliseconds')} "
+            f"| duration_seconds={duration:.3f} | shape={size} | outcome={outcome}\n"
+        )
 
 
 def fail(msg):
@@ -313,18 +331,32 @@ def run():
                 ),
                 metadata={"ssh_authorized_keys": SSH_PUBLIC_KEY},
             )
+            request_started_at = datetime.now(timezone.utc)
+            request_started_monotonic = time.monotonic()
             try:
                 inst = compute.launch_instance(details, retry_strategy=NO_RETRY).data
             except oci.exceptions.ServiceError as err:
                 if is_capacity_error(err):
+                    record_retry(
+                        attempt, size, request_started_at, request_started_monotonic,
+                        "out_of_capacity",
+                    )
                     log(f"#{attempt} {size}: out of capacity")
                     time.sleep(3)
                     continue
                 if err.status == 429:
+                    record_retry(
+                        attempt, size, request_started_at, request_started_monotonic,
+                        "rate_limited",
+                    )
                     log(f"#{attempt} rate limited (429) - backing off")
                     wait = RETRY_INTERVAL * 3
                     break
                 if err.code == "LimitExceeded" or "limit" in (err.message or "").lower():
+                    record_retry(
+                        attempt, size, request_started_at, request_started_monotonic,
+                        "service_limit_exceeded",
+                    )
                     # Quota partly used elsewhere? A smaller size may still fit.
                     log(f"#{attempt} {size}: service limit exceeded")
                     limit_hits += 1
@@ -337,8 +369,22 @@ def run():
                         set_github_output("done", "true")
                         return
                     continue
+                record_retry(
+                    attempt, size, request_started_at, request_started_monotonic,
+                    "service_error",
+                )
+                raise
+            except Exception:
+                record_retry(
+                    attempt, size, request_started_at, request_started_monotonic,
+                    "error",
+                )
                 raise
 
+            record_retry(
+                attempt, size, request_started_at, request_started_monotonic,
+                "launch_accepted",
+            )
             mask(inst.id)
             log(f"Launch accepted with {size}! Waiting for RUNNING...")
             state = wait_until_running(compute, inst.id)
@@ -375,6 +421,7 @@ def run():
 def main():
     # Never let a raw traceback reach the log: OCI errors embed OCIDs and URLs.
     try:
+        initialize_retry_log()
         run()
     except oci.exceptions.ServiceError as err:
         hint = ""

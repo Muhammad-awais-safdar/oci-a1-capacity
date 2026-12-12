@@ -68,3 +68,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow disable oci-sniper.yml --repo "${{ github.repository }}"
+
+      - name: Upload retry log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: retry-log-${{ github.run_id }}
+          path: retry-log.txt
+          if-no-files-found: ignore

@@ -143,6 +143,11 @@ export SSH_PUBLIC_KEY="$(cat oci_ssh.pub)"
 # A large RUN_MINUTES makes the script loop until it gets an instance
 RUN_MINUTES=100000 python scripts/oracle_sniper.py
 ```
+
+Each run writes a `retry-log.txt` file with one entry per OCI launch request. Entries include
+the retry cycle number, UTC start time, launch request duration in seconds, attempted shape, and
+outcome. GitHub Actions uploads this file as a downloadable artifact named `retry-log-<run ID>`
+on the workflow run page.
 ---
 
 ## About the Creator
@@ -151,6 +156,11 @@ Created and maintained by **Muhammad Awais Safdar**, a backend developer and sof
 
 **Portfolio:** https://awaissafdar.vercel.app
 **GitHub:** https://github.com/Muhammad-awais-safdar
+Run python scripts/oracle_sniper.py
+  
+[20:05:16] ERROR: HTTP 401 NotAuthenticated: The required information to complete authentication was not provided or was incorrect. (check OCI_USER_OCID / OCI_TENANCY_OCID / OCI_FINGERPRINT / OCI_PRIVATE_KEY and policies)
+Error: Process completed with exit code 1.
+0s
 ---
 
 ## Disclaimer
