@@ -425,8 +425,14 @@ def main():
         run()
     except oci.exceptions.ServiceError as err:
         hint = ""
-        if err.status in (401, 404):
-            hint = " (check OCI_USER_OCID / OCI_TENANCY_OCID / OCI_FINGERPRINT / OCI_PRIVATE_KEY and policies)"
+        if err.status == 401:
+            hint = (
+                " (verify OCI_USER_OCID, OCI_TENANCY_OCID, OCI_FINGERPRINT, and "
+                "OCI_PRIVATE_KEY all match the same OCI API key; check "
+                "OCI_KEY_PASSPHRASE if the key is encrypted)"
+            )
+        elif err.status == 404:
+            hint = " (verify OCI_REGION and the referenced OCI OCIDs)"
         fail(describe_error(err) + hint)
     except oci.exceptions.InvalidConfig as err:
         fields = err.args[0] if err.args and isinstance(err.args[0], dict) else {}
