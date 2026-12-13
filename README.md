@@ -148,6 +148,10 @@ Each run writes a `retry-log.txt` file with one entry per OCI launch request. En
 the retry cycle number, UTC start time, launch request duration in seconds, attempted shape, and
 outcome. GitHub Actions uploads this file as a downloadable artifact named `retry-log-<run ID>`
 on the workflow run page.
+
+Every workflow run also appends its UTC timestamp, run number, trigger, and result to
+[`workflow-runs.txt`](./workflow-runs.txt) and commits the update to the branch that ran the
+workflow. This requires the repository's Actions token to have permission to write contents.
 ---
 
 ## About the Creator
