@@ -4,9 +4,9 @@ Oracle Cloud's **Always Free ARM instance** (`VM.Standard.A1.Flex`, up to 2 OCPU
 is often unavailable in popular regions such as Mumbai, Hyderabad, Frankfurt or Ashburn,
 failing with **"Out of host capacity"**.
 
-This project runs on **GitHub Actions** every 15 minutes, retries the launch about once a
-minute, and as soon as Oracle has capacity it creates the instance and **emails you** the
-details. After success the workflow **disables itself**.
+This project runs on **GitHub Actions** every 15 minutes. Each run retries for up to 10 minutes,
+so it can finish before the next scheduled run. As soon as Oracle has capacity it creates the
+instance and **emails you** the details. After success the workflow **disables itself**.
 
 - Free: GitHub Actions minutes are unlimited for public repositories
 - No PC or server has to stay on
@@ -130,9 +130,9 @@ ssh -i oci_ssh ubuntu@<PUBLIC_IP>
 - To run again later: **Actions → OCI A1 Sniper → Enable workflow**.
 
 ### Private repositories
-Private repositories get 2,000 free Actions minutes per month. Set the variable `RUN_MINUTES=1`
-and change the cron in `.github/workflows/oci-sniper.yml` to `*/30 * * * *`, otherwise the
-minutes run out quickly.
+Private repositories get 2,000 free Actions minutes per month. To reduce usage, set
+`RUN_MINUTES` in `.github/workflows/oci-sniper.yml` to `1` and change its cron to
+`*/30 * * * *`.
 
 ## Running locally or on a Linux server
 ```bash

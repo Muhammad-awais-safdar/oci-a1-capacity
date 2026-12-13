@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # lets the job record each run in workflow-runs.txt
+  contents: read
   actions: write # lets the job disable this workflow after success
 
 concurrency:
@@ -25,14 +25,15 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: scripts/requirements.txt
 
-      - run: pip install -r scripts/requirements.txt
+      - run: pip install -r requirements.txt
 
       - name: Try to launch instance
         id: snipe
@@ -59,35 +60,10 @@ jobs:
           DISPLAY_NAME: ${{ vars.DISPLAY_NAME }}
           RUN_MINUTES: ${{ vars.RUN_MINUTES }}
           RETRY_INTERVAL_SECONDS: ${{ vars.RETRY_INTERVAL_SECONDS }}
-        run: python scripts/oracle_sniper.py
+        run: python oracle_sniper.py
 
       - name: Disable this workflow (instance obtained)
         if: steps.snipe.outputs.done == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow disable oci-sniper.yml --repo "${{ github.repository }}"
-
-      - name: Upload retry log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: retry-log-${{ github.run_id }}
-          path: retry-log.txt
-          if-no-files-found: ignore
-
-      - name: Record workflow run
-        if: always()
-        env:
-          RUN_NUMBER: ${{ github.run_number }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_EVENT: ${{ github.event_name }}
-          RUN_RESULT: ${{ job.status }}
-        run: |
-          printf '%s | run=%s | id=%s | event=%s | result=%s\n' \
-            "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" \
-            "$RUN_NUMBER" "$RUN_ID" "$RUN_EVENT" "$RUN_RESULT" >> workflow-runs.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add workflow-runs.txt
-          git commit -m "Record workflow run ${RUN_NUMBER}"
-          git push
